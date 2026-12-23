@@ -141,6 +141,8 @@ class ServerTest(unittest.TestCase):
                 self.post_redirect(anonymous, path, {"name": "x"}), "/login?next=%2Fapp", path
             )
         self.assertEqual(self.query("SELECT count(*) FROM projects"), [(0,)])
+        # 차단된 이유를 로그인 화면에서 알려 줍니다.
+        self.assertIn("로그인이 필요한 화면입니다", anonymous.get("/login"))
 
     def test_login_failure_success_and_logout(self):
         client = Client(self.base)

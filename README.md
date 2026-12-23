@@ -64,7 +64,7 @@ DB는 처음 실행할 때 프로젝트 폴더의 `database.db`에 만들어집�
 | --- | --- | --- |
 | `/`, `/login`, `/signup`, `/static/*` | 공개 | 화면 표시 |
 | `POST /logout` | 공개 | 세션을 비우고 로그인 화면으로 |
-| `/app`, `/app/...` | 보호 | `/login?next=...`로 303 |
+| `/app`, `/app/...` | 보호 | `/login?next=...`로 303, 로그인 화면에 "로그인이 필요한 화면입니다" 안내 |
 
 ## 주요 경로
 
@@ -121,7 +121,7 @@ GET은 화면을 보여 주고 POST는 데이터를 바꿉니다. 성공한 POST
 
 ### Depends가 차단하는 위치
 
-`routers/project_router.py`와 `task_router.py`는 `APIRouter(prefix="/app", dependencies=[Depends(require_user)])`로 선언했습니다. 그 라우터의 모든 경로는 함수 본문이 실행되기 전에 `require_user`를 거칩니다. 세션에 회원 번호가 없거나 DB에 그 회원이 없으면 `LoginRequired`를 던지고, `main.py`의 `handle_login_required`가 로그인 화면으로 303 응답합니다. 서비스와 저장소는 호출되지 않습니다.
+`routers/project_router.py`와 `task_router.py`는 `APIRouter(prefix="/app", dependencies=[Depends(require_user)])`로 선언했습니다. 그 라우터의 모든 경로는 함수 본문이 실행되기 전에 `require_user`를 거칩니다. 세션에 회원 번호가 없거나 DB에 그 회원이 없으면 `LoginRequired`를 던지고, `main.py`의 `handle_login_required`가 로그인 화면으로 303 응답합니다. 로그인 화면에는 "로그인이 필요한 화면입니다. 먼저 로그인해 주세요."라는 안내가 나옵니다. 서비스와 저장소는 호출되지 않습니다.
 
 회원 번호가 필요한 함수는 `user: CurrentUser = Depends(require_user)`를 매개변수로도 받습니다. FastAPI는 한 요청 안에서 같은 의존성의 결과를 재사용하므로 두 번 조회하지 않습니다.
 
@@ -176,6 +176,19 @@ users.id ← projects.owner_id      projects.id ← tasks.project_id
 - 할 일은 프로젝트 없이는 의미가 없으므로 `project_id`는 비울 수 없습니다.
 - 할 일에 `owner_id`를 따로 두지 않았습니다. 소유자는 프로젝트를 따라가면 알 수 있고, 두 곳에 저장하면 서로 어긋날 수 있습니다. 대신 소유권 확인에 조인이 한 번 필요합니다. 여러 사람이 한 프로젝트에서 일하게 바꾼다면 작성자(`author_id`)와 참여자 테이블이 필요합니다.
 - 양방향으로 둔 이유는 프로젝트에서 할 일 수를 세고(`task_count`), 할 일에서 프로젝트 이름을 보여 주는(`project_name`) 양쪽 방향을 모두 쓰기 때문입니다. 단방향이면 관계는 단순해지지만 반대 방향은 매번 쿼리를 직접 써야 합니다.
+
+### 양방향 연관관계의 주의점
+
+`Project.tasks`와 `Task.project`는 서로를 가리키므로 객체가 `project → task → project → ...`로 끝없이 이어집니다.
+
+| 문제 | 생기는 일 | 이 앱의 대처 |
+| --- | --- | --- |
+| 직렬화의 무한 순환 | ORM 객체를 관계까지 따라가며 JSON으로 바꾸면 끝나지 않아 재귀 오류가 남 | ORM 객체를 밖으로 내보내지 않음. `schemas.py`의 `ProjectRead`, `TaskRead`에는 상대 객체 대신 `task_count`, `project_name` 같은 값만 있음 |
+| 스키마끼리의 순환 | `ProjectRead`가 `TaskRead` 목록을, `TaskRead`가 다시 `ProjectRead`를 담으면 같은 문제가 되풀이됨 | 한쪽만 상대를 담음. API라면 `ProjectDetail` 안에 할 일 목록을 넣고, 할 일에는 `project_id`만 넣음 |
+| 파일 사이의 순환 import | `project.py`와 `task.py`가 서로 import하면 실행할 때 오류가 남 | 관계의 타입을 문자열(`"Task"`)로 적어 SQLAlchemy가 나중에 찾게 함. 두 모델은 `models/__init__.py`에서 함께 불러옴 |
+| `__repr__`의 순환 | 서로를 출력하면 로그를 찍다가 재귀 오류가 남 | `__repr__`에 관계를 넣지 않음 |
+| 양쪽 값의 불일치 | `back_populates`가 없으면 한쪽만 바꿨을 때 commit 전까지 다른 쪽이 옛 값으로 보임 | `back_populates`로 양쪽을 연결 |
+| 뜻하지 않은 조회 | 반대편을 읽는 순간 쿼리가 나가고, 세션이 닫힌 뒤라면 오류가 남 | 저장소에서 미리 읽고, 세션이 열린 동안 서비스에서 스키마로 바꿈 |
 
 ### 부모 삭제 정책
 
@@ -317,6 +330,67 @@ Linux의 Chromium에서 `demo`로 로그인해 찍은 화면입니다.
 프로젝트 상세에는 그 프로젝트의 할 일 목록이 함께 나옵니다.
 
 ![프로젝트 상세와 할 일 목록](docs/images/4-project.png)
+
+## 구조를 바꾼다면
+
+### 관리자 같은 새 역할을 추가한다면
+
+지금은 로그인 여부와 데이터의 주인만 구분합니다. 모든 회원의 프로젝트를 볼 수 있는 관리자를 추가한다고 가정합니다.
+
+| 고칠 곳 | 할 일 |
+| --- | --- |
+| `models/user.py` | `role` 칼럼 추가. 기본값은 권한이 가장 적은 `"member"`. 기존 DB에는 `ALTER TABLE`이나 Alembic이 필요 |
+| `auth/dependencies.py` | `CurrentUser`에 `role`을 넣고, `require_user`를 이어받는 `require_role` 추가 |
+| `errors.py` | 권한 부족을 뜻하는 `Forbidden`(403) 추가. `AppError`를 상속하면 `main.py`는 그대로 |
+| `routers/` | `/admin` 라우터를 새로 만들고 라우터 단위로 `Depends(require_role("admin"))` 적용 |
+| `services/`, `repositories/` | 기존 함수의 `owner_id` 조건은 유지하고, 관리자용 조회 함수를 따로 추가 |
+| `templates/base.html` | 관리자에게만 메뉴 표시. 화면에서 숨기는 것은 편의일 뿐이고 차단은 서버가 함 |
+| `services/auth_service.py` | 회원가입 폼으로 `role`을 받지 않음. 받으면 누구나 관리자가 될 수 있음 |
+| `tests/` | 역할과 경로의 조합마다 허용과 거부를 시험 |
+
+```python
+# auth/dependencies.py 에 추가하는 예
+def require_role(role: str):
+    def check(user: CurrentUser = Depends(require_user)) -> CurrentUser:
+        if user.role != role:
+            raise Forbidden("접근 권한이 없습니다.")
+        return user
+    return check
+```
+
+역할은 세션에 담지 않고 `require_user`처럼 요청마다 DB에서 읽습니다. 쿠키에 담으면 권한을 빼앗아도 쿠키가 만료될 때까지 남습니다. 비로그인은 로그인 화면으로 보내면 해결되지만, 로그인한 회원의 권한 부족은 다시 로그인해도 소용이 없으므로 403으로 구분합니다. 역할이 늘어 `if role == ...`이 여러 곳에 생기면 역할과 허용 동작을 표로 두고 동작 단위로 검사하는 편이 낫습니다.
+
+### SSR을 REST API와 프런트엔드로 나눈다면
+
+모델, 저장소와 서비스의 업무 규칙(소유권 확인, `TRANSITIONS`)은 그대로 쓰고, 라우터와 인증 응답이 바뀝니다.
+
+| 부분 | 지금 (SSR) | REST API와 분리된 프런트엔드 |
+| --- | --- | --- |
+| 응답 | HTML, 저장 후 303 | JSON, 200 / 201 / 204 |
+| 입력 | `Form()` | JSON 본문을 Pydantic 모델로 |
+| 비로그인 | `/login`으로 303 | 401 JSON. 로그인 화면으로 옮기는 일은 프런트엔드가 함 |
+| 오류 | `error.html` | `handle_app_error`가 상태 코드와 `{"message": ...}`를 돌려줌 |
+| 안내 문구 | 세션의 `flash` | 응답 JSON을 보고 프런트엔드가 표시 |
+| 템플릿 | `templates/` | 제거 |
+
+두 부분의 주소가 `https://app.example.com`과 `https://api.example.com`처럼 다르면 출처(origin)가 달라져, 브라우저가 다른 출처의 응답을 스크립트에 넘기지 않습니다. 서버가 CORS로 허용해야 합니다.
+
+```python
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["https://app.example.com"],  # 쿠키를 쓰면 "*"는 사용할 수 없음
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "DELETE"],
+    allow_headers=["Content-Type"],
+)
+```
+
+| 인증 방식 | 바뀌는 점 |
+| --- | --- |
+| 세션 쿠키 유지 | 프런트엔드가 `fetch(url, {credentials: "include"})`로 보내야 쿠키가 실림. 위 예처럼 같은 상위 도메인이면 `SameSite=lax`로도 전송됨. 도메인이 아예 다르면 `SameSite=None; Secure`가 필요하고, 이때는 `lax`가 막아 주던 CSRF를 토큰으로 직접 막아야 함. 브라우저의 제3자 쿠키 차단에 걸릴 수도 있음 |
+| JWT로 변경 | `Authorization: Bearer` 헤더로 보내므로 `allow_headers`에 `Authorization`을 추가하고, `require_user`가 세션 대신 헤더의 토큰을 검증함. CSRF 위험은 줄지만 토큰을 스크립트가 읽을 수 있는 곳에 두면 XSS에 취약함. 짧은 만료 시간과 재발급이 필요 |
+
+CORS는 브라우저가 지키는 규칙이라 `curl` 같은 도구는 막지 못합니다. 권한 검사는 계속 서버의 `require_user`와 `owner_id` 조건이 맡습니다. 가장 단순한 방법은 프런트엔드와 API를 같은 도메인 아래(`/`와 `/api`)에 두는 것입니다. 출처가 같아 CORS 설정 없이 지금의 세션 쿠키를 그대로 쓸 수 있습니다.
 
 ## 규모가 커질 때의 한계
 

@@ -12,6 +12,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 import models  # noqa: F401  모델을 불러와야 create_all이 테이블을 압니다.
 from auth.dependencies import LoginRequired
+from auth.session import flash
 from database import BASE_DIR, Base, SessionLocal, engine
 from errors import AppError
 from routers import auth_router, home_router, project_router, task_router
@@ -69,6 +70,8 @@ def handle_login_required(request: Request, error: LoginRequired):
         target = request.url.path
         if request.url.query:
             target += "?" + request.url.query
+    # 왜 로그인 화면으로 왔는지 알 수 있게 안내 문구를 남깁니다.
+    flash(request, "로그인이 필요한 화면입니다. 먼저 로그인해 주세요.")
     return redirect("/login?next=" + quote(target, safe=""))
 
 
