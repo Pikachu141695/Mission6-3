@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}회원가입{% endblock %}
+{% block content %}
+<h1>회원가입</h1>
+<form class="edit" method="post" action="/signup" novalidate>
+  <label for="username">아이디 (영문, 숫자, _ 3~20자)</label>
+  <input id="username" name="username" value="{{ username }}" autocomplete="username">
+  {% if errors.username %}<p class="error">{{ errors.username }}</p>{% endif %}
+  <label for="password">비밀번호 (8자 이상)</label>
+  <input id="password" name="password" type="password" autocomplete="new-password">
+  {% if errors.password %}<p class="error">{{ errors.password }}</p>{% endif %}
+  <label for="password_confirm">비밀번호 확인</label>
+  <input id="password_confirm" name="password_confirm" type="password" autocomplete="new-password">
+  {% if errors.password_confirm %}<p class="error">{{ errors.password_confirm }}</p>{% endif %}
+  <p class="actions"><button type="submit">가입</button> <a href="/login">취소</a></p>
+</form>
+{% endblock %}

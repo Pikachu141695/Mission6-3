@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}프로젝트 할 일 관리{% endblock %}</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="/">프로젝트 할 일 관리</a>
+    <nav>
+      {% if request.session.get("user_id") %}
+        <a href="/app">내 정보</a>
+        <a href="/app/tasks">전체 할 일</a>
+        <span>{{ request.session.get("username") }}님 환영합니다</span>
+        <form method="post" action="/logout"><button class="secondary" type="submit">로그아웃</button></form>
+      {% else %}
+        <a href="/signup">회원가입</a>
+        <a class="button" href="/login">로그인</a>
+      {% endif %}
+    </nav>
+  </header>
+  <main>
+    {% if notice %}<p class="notice">{{ notice }}</p>{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

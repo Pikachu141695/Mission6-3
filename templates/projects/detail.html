@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "macros.html" import filter_form, task_table %}
+{% block title %}{{ project.name }}{% endblock %}
+{% block content %}
+<h1>{{ project.name }}</h1>
+<p class="content">{{ project.description or "설명 없음" }}</p>
+<p class="actions">
+  <a href="/app/projects/{{ project.id }}/edit">프로젝트 수정</a>
+  <a href="/app/projects/{{ project.id }}/delete">프로젝트 삭제</a>
+  <a href="/app">목록으로</a>
+</p>
+<h2>할 일</h2>
+{{ filter_form("/app/projects/%d" % project.id, status, q) }}
+{% if tasks %}
+  {{ task_table(tasks) }}
+{% else %}
+  <p>{{ "조건에 맞는 할 일이 없습니다." if q or status else "아직 등록한 할 일이 없습니다." }}</p>
+{% endif %}
+<p class="actions"><a class="button" href="/app/projects/{{ project.id }}/tasks/new">새 할 일</a></p>
+{% endblock %}

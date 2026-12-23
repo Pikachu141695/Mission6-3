@@ -1,0 +1,32 @@
+{# 여러 화면이 함께 쓰는 조각: 상태 배지, 필터 폼, 할 일 표 #}
+{% macro badge(status) %}<span class="badge {{ status }}">{{ STATUS_LABELS[status] }}</span>{% endmacro %}
+
+{% macro filter_form(action, status, q) %}
+<form class="search" method="get" action="{{ action }}">
+  <select name="status" aria-label="상태">
+    <option value="">모든 상태</option>
+    {% for value, label in STATUS_LABELS.items() %}
+    <option value="{{ value }}" {% if value == status %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <input type="search" name="q" value="{{ q }}" placeholder="제목 검색" aria-label="제목 검색">
+  <button type="submit">찾기</button>
+  {% if q or status %}<a href="{{ action }}">조건 지우기</a>{% endif %}
+</form>
+{% endmacro %}
+
+{% macro task_table(tasks, show_project=false) %}
+<table>
+  <thead><tr><th>제목</th>{% if show_project %}<th>프로젝트</th>{% endif %}<th>마감일</th><th>상태</th></tr></thead>
+  <tbody>
+    {% for task in tasks %}
+    <tr>
+      <td><a href="/app/tasks/{{ task.id }}">{{ task.title }}</a></td>
+      {% if show_project %}<td><a href="/app/projects/{{ task.project_id }}">{{ task.project_name }}</a></td>{% endif %}
+      <td>{{ task.due_date or "-" }}</td>
+      <td>{{ badge(task.status) }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endmacro %}

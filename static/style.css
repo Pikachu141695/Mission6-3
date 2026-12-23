@@ -1,0 +1,37 @@
+/* 외부 CDN 없이 쓰는 스타일 한 벌 */
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, "Malgun Gothic", sans-serif; line-height: 1.6; color: #222; background: #f6f7f9; }
+header, main { max-width: 720px; margin: 0 auto; padding: 16px; }
+header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+.brand { font-weight: 700; text-decoration: none; color: inherit; }
+nav { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+nav form { margin: 0; }
+h2 { font-size: 1.15rem; margin-top: 24px; }
+main { background: #fff; border: 1px solid #dde1e6; border-radius: 8px; }
+h1 { font-size: 1.4rem; overflow-wrap: anywhere; }
+a { color: #1d4ed8; }
+
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 8px; border-bottom: 1px solid #e5e7eb; text-align: left; }
+td { overflow-wrap: anywhere; }
+th { white-space: nowrap; }
+dt { font-weight: 700; }
+dd { margin: 0 0 8px; overflow-wrap: anywhere; }
+.content { white-space: pre-wrap; }
+
+input, textarea, select, button { font: inherit; padding: 8px; border: 1px solid #c3c9d1; border-radius: 6px; }
+.edit label { display: block; margin-top: 12px; font-weight: 700; }
+.edit input:not([type="checkbox"]), .edit textarea { width: 100%; }
+.search { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+button, .button { padding: 8px 14px; border: 1px solid #1d4ed8; border-radius: 6px; background: #1d4ed8; color: #fff; text-decoration: none; cursor: pointer; }
+button.secondary, .button.secondary { background: #fff; color: #1d4ed8; }
+button.danger, .button.danger { background: #b91c1c; border-color: #b91c1c; color: #fff; }
+
+.badge { padding: 2px 8px; border-radius: 999px; background: #fef3c7; white-space: nowrap; }
+.badge.todo { background: #e5e7eb; }
+.badge.doing { background: #fef3c7; }
+.badge.done { background: #dcfce7; }
+.notice { padding: 8px 12px; background: #e0f2fe; border-radius: 6px; }
+.error { color: #b91c1c; margin: 4px 0; }

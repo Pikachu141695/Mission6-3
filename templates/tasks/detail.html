@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "macros.html" import badge %}
+{% block title %}{{ task.title }}{% endblock %}
+{% block content %}
+<h1>{{ task.title }}</h1>
+<dl>
+  <dt>프로젝트</dt><dd><a href="/app/projects/{{ task.project_id }}">{{ task.project_name }}</a></dd>
+  <dt>내용</dt><dd class="content">{{ task.content or "-" }}</dd>
+  <dt>마감일</dt><dd>{{ task.due_date or "-" }}</dd>
+  <dt>상태</dt><dd>{{ badge(task.status) }}</dd>
+  <dt>작성일시</dt><dd>{{ task.created_at.strftime("%Y-%m-%d %H:%M") }}</dd>
+</dl>
+<!-- 지금 상태에서 갈 수 있는 상태만 버튼으로 보여 줍니다. 서버도 같은 규칙으로 다시 검사합니다. -->
+<form class="actions" method="post" action="/app/tasks/{{ task.id }}/status">
+  <span>상태 변경:</span>
+  {% for value in TRANSITIONS[task.status] %}
+  <button type="submit" name="status" value="{{ value }}">{{ STATUS_LABELS[value] }}(으)로</button>
+  {% endfor %}
+</form>
+<p class="actions">
+  <a href="/app/tasks/{{ task.id }}/edit">수정</a>
+  <a href="/app/tasks/{{ task.id }}/delete">삭제</a>
+  <a href="/app/projects/{{ task.project_id }}">목록으로</a>
+</p>
+{% endblock %}

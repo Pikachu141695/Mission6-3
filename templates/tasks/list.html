@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "macros.html" import filter_form, task_table %}
+{% block title %}전체 할 일{% endblock %}
+{% block content %}
+<h1>전체 할 일</h1>
+{{ filter_form("/app/tasks", status, q) }}
+{% if tasks %}
+  {{ task_table(tasks, show_project=true) }}
+{% else %}
+  <p>{{ "조건에 맞는 할 일이 없습니다." if q or status else "아직 등록한 할 일이 없습니다." }}</p>
+{% endif %}
+{% endblock %}

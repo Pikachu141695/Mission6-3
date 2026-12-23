@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% set heading = "프로젝트 수정" if project_id else "새 프로젝트" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+<h1>{{ heading }}</h1>
+{% if errors %}<p class="error">입력값을 확인해 주세요. 아직 저장하지 않았습니다.</p>{% endif %}
+<form class="edit" method="post" action="{{ '/app/projects/%d/edit' % project_id if project_id else '/app/projects' }}" novalidate>
+  <label for="name">이름 (필수)</label>
+  <input id="name" name="name" value="{{ values.get('name', '') }}">
+  {% if errors.name %}<p class="error">{{ errors.name }}</p>{% endif %}
+  <label for="description">설명</label>
+  <textarea id="description" name="description" rows="4">{{ values.get('description', '') }}</textarea>
+  {% if errors.description %}<p class="error">{{ errors.description }}</p>{% endif %}
+  <p class="actions">
+    <button type="submit">저장</button>
+    <a href="{{ '/app/projects/%d' % project_id if project_id else '/app' }}">취소</a>
+  </p>
+</form>
+{% endblock %}

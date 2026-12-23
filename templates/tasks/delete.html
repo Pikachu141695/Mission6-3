@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}삭제 확인{% endblock %}
+{% block content %}
+<h1>삭제 확인</h1>
+<p><strong>{{ task.title }}</strong> 할 일을 삭제할까요? 삭제하면 되돌릴 수 없습니다.</p>
+<form method="post" action="/app/tasks/{{ task.id }}/delete">
+  <p class="actions">
+    <button class="danger" type="submit">삭제</button>
+    <a href="/app/tasks/{{ task.id }}">취소</a>
+  </p>
+</form>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}내 정보{% endblock %}
+{% block content %}
+<h1>내 정보</h1>
+<p>아이디: <strong>{{ user.username }}</strong></p>
+<h2>내 프로젝트</h2>
+{% if projects %}
+<table>
+  <thead><tr><th>이름</th><th>할 일 수</th><th>만든 날</th></tr></thead>
+  <tbody>
+    {% for project in projects %}
+    <tr>
+      <td><a href="/app/projects/{{ project.id }}">{{ project.name }}</a></td>
+      <td>{{ project.task_count }}</td>
+      <td>{{ project.created_at.strftime("%Y-%m-%d") }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>아직 프로젝트가 없습니다. 프로젝트를 만든 뒤 할 일을 추가해 주세요.</p>
+{% endif %}
+<p class="actions"><a class="button" href="/app/projects/new">새 프로젝트</a></p>
+{% endblock %}

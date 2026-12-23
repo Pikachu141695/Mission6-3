@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+<h1>{{ heading }}</h1>
+{% if errors %}<p class="error">입력값을 확인해 주세요. 아직 저장하지 않았습니다.</p>{% endif %}
+<form class="edit" method="post" action="{{ action }}" novalidate>
+  <label for="title">제목 (필수)</label>
+  <input id="title" name="title" value="{{ values.get('title', '') }}">
+  {% if errors.title %}<p class="error">{{ errors.title }}</p>{% endif %}
+
+  <label for="content">내용</label>
+  <textarea id="content" name="content" rows="6">{{ values.get('content', '') }}</textarea>
+  {% if errors.content %}<p class="error">{{ errors.content }}</p>{% endif %}
+
+  <label for="due_date">마감일</label>
+  <!-- 잘못된 날짜 문자열은 date 입력칸에 채울 수 없으므로, 그때는 text로 바꿔 보여 줍니다. -->
+  <input id="due_date" name="due_date" type="{{ 'text' if errors.due_date else 'date' }}" value="{{ values.get('due_date') or '' }}">
+  {% if errors.due_date %}<p class="error">{{ errors.due_date }}</p>{% endif %}
+
+  <p class="actions"><button type="submit">저장</button> <a href="{{ cancel }}">취소</a></p>
+</form>
+{% endblock %}
