@@ -9,7 +9,7 @@
 | 만든 것 | 회원(User), 프로젝트(Project), 할 일(Task) 세 모델의 할 일 관리. 로그인해야 씁니다. |
 | 사용 기술 | FastAPI, SQLAlchemy, SQLite, Jinja2의 서버 사이드 렌더링(SSR), 서명된 세션 쿠키 |
 | 확인한 환경 | Linux의 Python 3.10, 3.11, 3.12, 3.13 (필요한 버전은 3.10 이상) |
-| 필수 요구사항 | 30개 모두 충족 (인증, 접근 제어, 연관관계, 상태 변경, 저장, 구조) |
+| 필수 요구사항 | 필수 30개와 선택 1개를 모두 충족 (인증, 접근 제어, 연관관계, 상태 변경, 저장, 구조) |
 | 보너스 과제 | 5개 중 3개: 전역 예외 처리, 검색과 필터, 해싱과 회원가입. 소셜 로그인과 외부 배포는 하지 않음 |
 | 자동 시험 | 13개 모두 통과 |
 | 저장소 | <https://github.com/Pikachu141695/Mission6-3> |
@@ -25,7 +25,7 @@
 | 3 | [상태 변경](#5-상태-변경-전과-후) | 대기에서 바로 완료는 409로 거절합니다. 화면에 버튼이 없어도 요청은 보낼 수 있어서입니다. |
 | 4 | [남의 데이터](#6-다른-회원의-데이터-접근) | 다른 회원으로 로그인해도 남의 할 일은 404입니다. 로그인과 권한은 다릅니다. |
 | 5 | [모델과 관계](#모델과-연관관계) | 회원, 프로젝트, 할 일이 1:N으로 이어집니다. 프로젝트를 지우면 할 일도 지워집니다. |
-| 6 | [요청의 흐름](#전체-구조) | 요청은 인증, 라우터, 서비스, 저장소를 지납니다. DB 코드는 저장소에만 있습니다. |
+| 6 | [요청의 흐름](#전체-구조) | 요청은 인증, 라우터, 서비스, 저장소를 지납니다. DB를 조회하고 저장하는 코드는 저장소에만 있습니다. |
 | 7 | [쿠키와 만료](#10-로그아웃-쿠키-만료) | 바꾼 쿠키는 거절되지만, 복사한 쿠키는 만료 전까지 쓸 수 있습니다. 이 방식의 한계입니다. |
 
 ### 짧은 시연
@@ -45,7 +45,7 @@ python -m uvicorn main:app
 | 2 | 주소 끝에 `/app`을 붙여 열기 | `로그인이 필요한 화면입니다. 먼저 로그인해 주세요.` |
 | 3 | `demo`와 틀린 비밀번호로 로그인 | `로그인 실패: 아이디 또는 비밀번호가 올바르지 않습니다.` |
 | 4 | `demo` / `demo1234`로 로그인 | `demo님 환영합니다`와 `로그아웃` 버튼 |
-| 5 | `새 프로젝트`를 눌러 저장한 뒤, `새 할 일`을 눌러 저장 | 상태 `대기`, 버튼은 `진행중(으)로` 하나 |
+| 5 | `새 프로젝트`를 눌러 이름을 적고 저장한 뒤, `새 할 일`을 눌러 제목을 적고 저장 | 상태 `대기`, 버튼은 `진행중(으)로` 하나 |
 | 6 | `진행중(으)로` 누르기 | 배지가 `진행중`으로 바뀌고 안내 문구가 나옴 |
 | 7 | 로그아웃, `guest`로 가입해 로그인한 뒤 `/app/tasks/1` 열기 | `해당 데이터를 찾을 수 없습니다` |
 
@@ -70,7 +70,7 @@ python -m unittest -v
 | 사용자 로그아웃 | O | `location: /login`, 그 뒤 `/app`은 `303` | [기록](#10-로그아웃-쿠키-만료), [코드](routers/auth_router.py#L73-L78) |
 | `Depends`로 인증, 검사는 `auth/` 모듈로 분리 | O | `APIRouter(prefix="/app", dependencies=[Depends(require_user)])` | [설명](#depends가-차단하는-위치), [코드](auth/dependencies.py#L22-L30) |
 | 인증 방식 선택(세션)과 선택 사유 | O | `set-cookie: session=...; path=/; Max-Age=28800; httponly; samesite=lax` | [사유](#세션을-고른-이유), [코드](main.py#L38-L41) |
-| 테스트 계정(DB 저장)의 ID/PW 명시 | O | `demo` / `demo1234`, DB에는 `$2b$12$` 해시 | [계정](#테스트-계정), [코드](services/auth_service.py#L44-L46) |
+| 테스트 계정(DB 저장)의 ID/PW 명시 | O | `demo` / `demo1234`, DB에는 `$2b$12$` 해시 | [계정](#테스트-계정), [기록](#13-비밀번호-해시), [코드](services/auth_service.py#L44-L46) |
 
 ### 접근 제어와 화면 변화
 
@@ -87,7 +87,7 @@ python -m unittest -v
 | --- | --- | --- | --- |
 | SQLAlchemy ORM 모델 3개 이상 | O | `User`, `Project`, `Task` | [설명](#모델과-연관관계), [코드](models/__init__.py) |
 | 1:N 또는 N:1 관계 2개 이상 (N:M 없음) | O | User와 Project, Project와 Task | [프로젝트](models/project.py#L18-L27), [할 일](models/task.py#L28-L32) |
-| 양방향 관계(`relationship` + `back_populates`) | O | `back_populates` 두 쌍 | [프로젝트 쪽](models/project.py#L25-L27), [할 일 쪽](models/task.py#L32) |
+| 양방향 관계(`relationship` + `back_populates`) | O | `back_populates` 두 쌍(회원과 프로젝트, 프로젝트와 할 일) | [회원 쪽](models/user.py#L19-L23), [프로젝트 쪽](models/project.py#L20-L27), [할 일 쪽](models/task.py#L32) |
 | 연관관계 데이터를 화면에 출력 | O | 내 정보에 할 일 수 2, 프로젝트 상세에 할 일 목록 | [기록](#4-프로젝트와-할-일-관계-데이터), [코드](templates/projects/me.html#L7-L22) |
 | 부모 삭제 시 자식 처리 정책과 이유 주석 | O | `할 일 2개도 함께 삭제`, 삭제 뒤 그 행이 없음 | [기록](#9-부모를-지우면-자식은), [주석](models/project.py#L22-L27) |
 | 상태가 바뀌는 핵심 기능 1개 이상 | O | 대기, 진행중, 완료. 허용하지 않은 변경은 `409` | [설명](#상태-변경), [코드](services/task_service.py#L52-L64) |
@@ -98,10 +98,11 @@ python -m unittest -v
 | 요구사항 | 달성 | 실제 결과 | 확인할 곳 |
 | --- | --- | --- | --- |
 | ORM과 SQLite에 저장, 관계도 DB에서 조회 | O | 서버를 다시 켜도 `발표 준비`와 할 일 2개가 남음 | [기록](#12-서버를-껐다-켜기), [코드](database.py#L11-L17) |
-| 모든 주요 화면은 Jinja2 SSR | O | 화면 템플릿 12개를 서버가 `TemplateResponse`로 그림 | [기록](#15-구조-확인) |
-| 로그인, 진입, 생성과 조회, 상태 변경, 확인이 이어짐 | O | 짧은 시연의 순서를 브라우저로 진행해 확인 | [시연](#짧은-시연), [기록](#17-8000번-포트의-요청과-서버-로그) |
+| 모든 주요 화면은 Jinja2 SSR | O | 화면 템플릿 12개를 서버가 `TemplateResponse`로 그림 | [기록](#15-구조-확인), [코드](routers/task_router.py#L30-L41) |
+| 로그인, 진입, 생성과 조회, 상태 변경, 확인이 이어짐 | O | 로그인부터 상태 변경까지 이어서 요청해 확인. 화면은 5장으로 남김 | [기록](#17-8000번-포트의-요청과-서버-로그), [화면](#로그인-전후와-상태-변경-전후-화면), [시연](#짧은-시연) |
 | `auth/`, `routers/`, `services/`, `repositories/` 등 분리 | O | `models/`, `templates/`까지 있고 `select(`는 저장소에만 | [기록](#15-구조-확인), [설명](#전체-구조) |
 | 한 파일이나 한 계층에 몰리지 않음 | O | 앱 코드에서 가장 큰 `routers/task_router.py`가 175줄 | [기록](#15-구조-확인) |
+| 이전 미션의 웹 애플리케이션을 기반으로 확장 | O | 6-2 할 일 게시판의 등록, 조회, 수정, 삭제에 회원, 프로젝트, 3단계 상태를 더함 | [6-2 저장소](https://github.com/Pikachu141695/Mission6-2), [구조](#전체-구조) |
 
 ### 제출물과 제약 사항
 
@@ -160,7 +161,7 @@ DB가 새어 나가도 원래 비밀번호가 바로 보이지 않게, 되돌릴
 
 ### N+1 문제는 어떻게 피했나요?
 
-N+1은 목록을 한 번 읽은 뒤 항목마다 연관 데이터를 또 조회해 쿼리가 N번 늘어나는 문제입니다. 프로젝트의 할 일 수는 `selectinload`로 2번, 할 일의 프로젝트 이름은 `contains_eager`로 1번에 읽으며, 기본 지연 로딩이면 각각 11번입니다. 다만 페이지 나누기가 없어 목록 자체는 전부 읽습니다. ([기록](#14-n1-쿼리-수), [설명](#n1-문제))
+N+1은 목록을 한 번 읽은 뒤 항목마다 연관 데이터를 또 조회해 쿼리가 N번 늘어나는 문제입니다. 프로젝트 10개에 할 일이 1개씩 있을 때, 프로젝트의 할 일 수는 `selectinload`로 2번, 할 일의 프로젝트 이름은 `contains_eager`로 1번에 읽었습니다. 기본 지연 로딩이면 각각 11번이었습니다. 다만 페이지 나누기가 없어 목록 자체는 전부 읽습니다. ([기록](#14-n1-쿼리-수), [설명](#n1-문제))
 
 ### 모바일 앱용 API로 바꾸면 무엇이 달라지나요?
 
@@ -229,7 +230,7 @@ DB는 처음 실행할 때 프로젝트 폴더의 `database.db`에 만들어집�
 | --- | --- | --- |
 | `/`, `/login`, `/signup`, `/static/*` | 공개 | 화면 표시 |
 | `POST /logout` | 공개 | 세션을 비우고 로그인 화면으로 |
-| `/app`, `/app/...` | 보호 | `/login?next=...`로 303, 로그인 화면에 "로그인이 필요한 화면입니다" 안내 |
+| `/app`과 그 아래의 화면 | 보호 | `/login?next=...`로 303, 로그인 화면에 "로그인이 필요한 화면입니다" 안내. 없는 주소는 404 |
 | `/docs`, `/redoc`, `/openapi.json` | 공개 | FastAPI가 기본으로 만드는 API 문서가 표시됨 |
 
 API 문서는 이 서비스의 화면이 아닙니다. 배포한다면 `FastAPI(docs_url=None, redoc_url=None, openapi_url=None)`로 끄는 편이 안전합니다.
@@ -289,7 +290,7 @@ GET은 화면을 보여 주고 POST는 데이터를 바꿉니다. 성공한 POST
 
 ### Depends가 차단하는 위치
 
-`routers/project_router.py`와 `task_router.py`는 `APIRouter(prefix="/app", dependencies=[Depends(require_user)])`로 선언했습니다. 그 라우터의 모든 경로는 함수 본문이 실행되기 전에 `require_user`를 거칩니다. 세션에 회원 번호가 없거나 DB에 그 회원이 없으면 `LoginRequired`를 던지고, `main.py`의 `handle_login_required`가 로그인 화면으로 303 응답합니다. 로그인 화면에는 "로그인이 필요한 화면입니다. 먼저 로그인해 주세요."라는 안내가 나옵니다. 서비스와 저장소는 호출되지 않습니다.
+`routers/project_router.py`와 `task_router.py`는 `APIRouter(prefix="/app", dependencies=[Depends(require_user)])`로 선언했습니다. 그 라우터의 모든 경로는 함수 본문이 실행되기 전에 `require_user`를 거칩니다. 세션에 회원 번호가 없거나 DB에 그 회원이 없으면 `LoginRequired`를 던지고, `main.py`의 `handle_login_required`가 로그인 화면으로 303 응답합니다. 로그인 화면에는 "로그인이 필요한 화면입니다. 먼저 로그인해 주세요."라는 안내가 나옵니다. 업무 서비스와 프로젝트, 할 일 저장소는 호출되지 않습니다.
 
 회원 번호가 필요한 함수는 `user: CurrentUser = Depends(require_user)`를 매개변수로도 받습니다. FastAPI는 한 요청 안에서 같은 의존성의 결과를 재사용하므로 두 번 조회하지 않습니다.
 
@@ -316,7 +317,7 @@ Starlette의 `SessionMiddleware`는 세션 내용을 서버가 아니라 서명�
 | 강제 만료 | 지금 구조로는 불가 | 만료 전에는 마찬가지로 불가 |
 | 맞는 상황 | 한 서버의 웹 화면 | 모바일 앱, 여러 서비스가 함께 쓰는 API |
 
-화면을 서버가 그리는 서비스라 세션 쿠키가 단순합니다. 다만 서버에 세션 목록이 없으므로, 로그아웃은 그 브라우저의 쿠키를 지울 뿐입니다. 로그아웃 전에 복사해 둔 쿠키는 만료 전까지 쓸 수 있습니다(시험에서 확인했습니다). 이를 막으려면 세션을 DB나 Redis에 저장하고 쿠키에는 임의의 ID만 두거나, `users`에 세션 버전 칼럼을 두고 로그아웃할 때 올립니다.
+화면을 서버가 그리는 서비스라 세션 쿠키가 단순합니다. 다만 서버에 세션 목록이 없으므로, 로그아웃은 그 브라우저의 쿠키를 지울 뿐입니다. 로그아웃 전에 복사해 둔 쿠키는 만료 전까지 쓸 수 있습니다([기록 10번](#10-로그아웃-쿠키-만료)에서 확인했습니다). 이를 막으려면 세션을 DB나 Redis에 저장하고 쿠키에는 임의의 ID만 두거나, `users`에 세션 버전 칼럼을 두고 로그아웃할 때 올립니다.
 
 쿠키 설정은 `HttpOnly`, `SameSite=lax`, 유효 기간 8시간입니다. 기간은 세션 내용이 마지막으로 바뀐 때(로그인, 안내 문구 표시)부터 셉니다. `lax`는 다른 사이트에서 보낸 POST에 쿠키를 싣지 않아 CSRF를 대부분 막습니다. 별도의 CSRF 토큰은 없어서, 같은 사이트로 취급되는 곳(다른 하위 도메인, localhost의 다른 포트)에서 온 요청은 막지 못합니다. 실제 배포에는 토큰과 HTTPS(`https_only=True`)가 필요합니다.
 
@@ -327,7 +328,7 @@ Starlette의 `SessionMiddleware`는 세션 내용을 서버가 아니라 서명�
 - 인증: "누구인가"를 확인합니다. 로그인과 `require_user`가 담당합니다.
 - 인가: "이 사람이 이 데이터에 손댈 수 있는가"를 확인합니다. 저장소의 `owner_id` 조건이 담당합니다.
 
-`intruder`라는 회원은 로그인에 성공했으므로 인증은 통과합니다. 그래도 `demo`의 할 일 주소 `/app/tasks/1`을 열거나 상태 변경을 POST하면 `TaskRepository._owned`의 `Project.owner_id == 로그인한 회원` 조건에 걸려 결과가 없고, 서비스가 `NotFound`를 던져 404가 됩니다. 남의 프로젝트에 할 일을 넣는 요청은 `create_task`가 먼저 프로젝트 소유권을 확인해 막습니다.
+`guest`라는 회원은 로그인에 성공했으므로 인증은 통과합니다. 그래도 `demo`의 할 일 주소 `/app/tasks/1`을 열거나 상태 변경을 POST하면 `TaskRepository._owned`의 `Project.owner_id == 로그인한 회원` 조건에 걸려 결과가 없고, 서비스가 `NotFound`를 던져 404가 됩니다. 남의 프로젝트에 할 일을 넣는 요청은 `create_task`가 먼저 프로젝트 소유권을 확인해 막습니다.
 
 403 대신 404를 쓴 것은 그 번호의 데이터가 있다는 사실도 알려 주지 않기 위해서입니다. 대신 권한 문제와 없는 주소를 응답만으로 구분할 수 없어, 운영에서는 로그로 남기는 것이 좋습니다. 조회한 뒤에 `if task.owner != user`로 비교하는 방법도 있지만, 경로마다 비교를 빠뜨릴 수 있어 조회 조건에 넣었습니다.
 
@@ -353,8 +354,8 @@ users.id ← projects.owner_id      projects.id ← tasks.project_id
 
 | 문제 | 생기는 일 | 이 앱의 대처 |
 | --- | --- | --- |
-| 직렬화의 무한 순환 | ORM 객체를 관계까지 따라가며 JSON으로 바꾸면 끝나지 않아 재귀 오류가 남 | ORM 객체를 밖으로 내보내지 않음. `schemas.py`의 `ProjectRead`, `TaskRead`에는 상대 객체 대신 `task_count`, `project_name` 같은 값만 있음 |
-| 스키마끼리의 순환 | `ProjectRead`가 `TaskRead` 목록을, `TaskRead`가 다시 `ProjectRead`를 담으면 같은 문제가 되풀이됨 | 한쪽만 상대를 담음. API라면 `ProjectDetail` 안에 할 일 목록을 넣고, 할 일에는 `project_id`만 넣음 |
+| 직렬화의 무한 순환 | ORM 객체를 관계까지 따라가며 JSON으로 바꾸면 끝나지 않아 재귀 오류가 남 | ORM 객체를 밖으로 내보내지 않음. `schemas.py`의 `ProjectSummary`, `TaskRead`에는 상대 객체 대신 `task_count`, `project_name` 같은 값만 있음 |
+| 스키마끼리의 순환 | `ProjectRead`가 `TaskRead` 목록을, `TaskRead`가 다시 `ProjectRead`를 담으면 같은 문제가 되풀이됨 | 이 앱의 스키마는 서로를 담지 않음. API를 만든다면 할 일 목록은 프로젝트 쪽 스키마에만 넣고, 할 일에는 `project_id`만 넣음 |
 | 파일 사이의 순환 import | `project.py`와 `task.py`가 서로 import하면 실행할 때 오류가 남 | 관계의 타입을 문자열(`"Task"`)로 적어 SQLAlchemy가 나중에 찾게 함. 두 모델은 `models/__init__.py`에서 함께 불러옴 |
 | `__repr__`의 순환 | 서로를 출력하면 로그를 찍다가 재귀 오류가 남 | `__repr__`에 관계를 넣지 않음 |
 | 양쪽 값의 불일치 | `back_populates`가 없으면 한쪽만 바꿨을 때 commit 전까지 다른 쪽이 옛 값으로 보임 | `back_populates`로 양쪽을 연결 |
@@ -1009,7 +1010,7 @@ def require_role(role: str):
 ```python
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["https://app.example.com"],  # 쿠키를 쓰면 "*"는 사용할 수 없음
+    allow_origins=["https://app.example.com"],  # 허용할 주소를 직접 적음. "*"는 모든 사이트에 열림
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "DELETE"],
     allow_headers=["Content-Type"],
@@ -1023,7 +1024,7 @@ app.add_middleware(
 
 CORS는 브라우저가 지키는 규칙이라 `curl` 같은 도구는 막지 못합니다. 권한 검사는 계속 서버의 `require_user`와 `owner_id` 조건이 맡습니다. 가장 단순한 방법은 프런트엔드와 API를 같은 도메인 아래(`/`와 `/api`)에 두는 것입니다. 출처가 같아 CORS 설정 없이 지금의 세션 쿠키를 그대로 쓸 수 있습니다.
 
-위 CORS 코드의 주석을 더 정확히 말하면, Starlette는 `"*"`와 `allow_credentials=True`를 함께 쓰면 요청한 출처를 그대로 허용합니다. 오류 없이 모든 사이트에 열리므로 허용할 주소를 직접 적어야 합니다.
+Starlette는 `"*"`와 `allow_credentials=True`를 함께 쓰면 요청한 출처를 그대로 허용합니다. 오류 없이 모든 사이트에 열리므로 허용할 주소를 직접 적어야 합니다.
 
 ## 규모가 커질 때의 한계
 
